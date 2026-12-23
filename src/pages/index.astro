@@ -1,0 +1,108 @@
+---
+import BaseLayout from '../layouts/BaseLayout.astro';
+import ArchiveCatalog from '../components/ArchiveCatalog.astro';
+import { SITE } from '../data/site';
+---
+
+<BaseLayout fullBleed={true}>
+  <ArchiveCatalog
+    kind="work"
+    indexLabel="WORK INDEX"
+    descriptor={SITE.tagline}
+    clientColumnLabel="CLIENT / CAT"
+    yearColumnLabel="YEAR"
+  />
+
+  <section class="section" aria-labelledby="recent-devlog-heading">
+    <div class="section-header">
+      <h2 id="recent-devlog-heading" class="section-title" data-recent-heading>
+        RECENT DEVLOG (00)
+      </h2>
+      <a
+        href="/devlog"
+        class="mono"
+        style="font-size: 0.76rem; text-decoration: none;"
+      >
+        전체 개발일지 보기 &gt;
+      </a>
+    </div>
+
+    <ul class="dotted-list" data-recent-devlog-list></ul>
+    <p class="catalog-empty" data-recent-devlog-status style="padding-left: 0.25rem;">
+      개발일지를 불러오는 중입니다...
+    </p>
+  </section>
+</BaseLayout>
+
+<script>
+  import {
+    fetchPostsByKind,
+    formatPostDate,
+    isSupabaseConfigured,
+    postHref,
+  } from '../lib/supabase';
+
+  const listEl = document.querySelector<HTMLUListElement>('[data-recent-devlog-list]');
+  const statusEl = document.querySelector<HTMLParagraphElement>('[data-recent-devlog-status]');
+  const headingEl = document.querySelector<HTMLElement>('[data-recent-heading]');
+
+  if (listEl && statusEl) {
+    if (!isSupabaseConfigured) {
+      statusEl.textContent = 'Supabase 환경변수가 설정되지 않았습니다.';
+    } else {
+      fetchPostsByKind('devlog')
+        .then((posts) => {
+          const recent = posts.slice(0, 4);
+          if (headingEl) {
+            headingEl.textContent = `RECENT DEVLOG (${String(recent.length).padStart(2, '0')})`;
+          }
+
+          listEl.innerHTML = '';
+          if (recent.length === 0) {
+            statusEl.hidden = false;
+            statusEl.textContent = '아직 등록된 개발일지가 없습니다.';
+            return;
+          }
+
+          statusEl.hidden = true;
+          for (const post of recent) {
+            const li = document.createElement('li');
+            const a = document.createElement('a');
+            a.href = postHref(post);
+
+            const left = document.createElement('span');
+
+            const dt = document.createElement('span');
+            dt.className = 'muted';
+            dt.style.marginRight = '0.85rem';
+            dt.textContent = post.year?.trim() || formatPostDate(post.created_at);
+            left.appendChild(dt);
+
+            if (post.client_or_project) {
+              const proj = document.createElement('span');
+              proj.className = 'accent';
+              proj.style.marginRight = '0.65rem';
+              proj.textContent = `[${post.client_or_project}]`;
+              left.appendChild(proj);
+            }
+
+            const ttl = document.createElement('span');
+            ttl.textContent = post.title;
+            left.appendChild(ttl);
+
+            const chev = document.createElement('span');
+            chev.setAttribute('aria-hidden', 'true');
+            chev.textContent = '>';
+
+            a.append(left, chev);
+            li.appendChild(a);
+            listEl.appendChild(li);
+          }
+        })
+        .catch(() => {
+          statusEl.hidden = false;
+          statusEl.textContent = '최근 개발일지를 불러오지 못했습니다.';
+        });
+    }
+  }
+</script>

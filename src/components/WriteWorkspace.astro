@@ -1,0 +1,887 @@
+---
+import { CATEGORIES } from '../lib/supabase';
+---
+
+<section class="write-root" id="write-root">
+  <!-- Auth Loading -->
+  <div class="detail-loading" id="auth-loading">
+    인증 상태를 확인하는 중입니다...
+  </div>
+
+  <!-- Login Panel (Shown only when logged out — NO signup button) -->
+  <div class="auth-panel box box-accent" id="login-panel" hidden>
+    <div class="breadcrumb" style="margin-bottom: 0.45rem;">
+      <a href="/">WORK INDEX</a> / <span>ADMIN LOGIN</span>
+    </div>
+    <h1 class="page-title" style="font-size: 1.55rem;">관리자 로그인</h1>
+    <p class="page-lead" style="margin-bottom: 1.4rem;">
+      ARCHIVE BEHE 게시물 작성 및 관리를 위해 이메일과 비밀번호로 로그인하세요.
+    </p>
+
+    <form id="login-form" class="editor-form">
+      <div class="field">
+        <label for="login-email" class="field-label">EMAIL</label>
+        <input
+          id="login-email"
+          name="email"
+          type="email"
+          class="field-input"
+          required
+          autocomplete="email"
+          placeholder="admin@example.com"
+        />
+      </div>
+
+      <div class="field">
+        <label for="login-password" class="field-label">PASSWORD</label>
+        <input
+          id="login-password"
+          name="password"
+          type="password"
+          class="field-input"
+          required
+          autocomplete="current-password"
+          placeholder="••••••••"
+        />
+      </div>
+
+      <p class="form-feedback is-error" id="login-error" hidden></p>
+
+      <div class="btn-row" style="margin-top: 0.5rem;">
+        <button type="submit" class="btn btn-accent" id="login-submit-btn">
+          로그인
+        </button>
+      </div>
+    </form>
+  </div>
+
+  <!-- Authenticated Editor & Management Workspace -->
+  <div id="admin-workspace" hidden>
+    <header class="admin-topbar">
+      <div>
+        <div class="breadcrumb" style="margin-bottom: 0.3rem;">
+          <a href="/">WORK INDEX</a> / <span>EDIT</span>
+        </div>
+        <h1 class="page-title" style="margin-bottom: 0.25rem; font-size: 1.6rem;">
+          글 작성 및 관리
+        </h1>
+        <p class="mono muted" style="margin: 0; font-size: 0.76rem;">
+          SIGNED IN AS <strong id="admin-user-email" style="color: var(--ink);"></strong>
+        </p>
+      </div>
+
+      <div class="admin-topbar-actions">
+        <button type="button" class="btn" id="new-post-btn">+ 새 글 작성</button>
+        <button type="button" class="btn" id="logout-btn">로그아웃</button>
+      </div>
+    </header>
+
+    <!-- Editor Card -->
+    <section class="box editor-box" aria-labelledby="editor-heading">
+      <div class="editor-box-header">
+        <h2 id="editor-heading" class="section-title">NEW POST</h2>
+        <button type="button" class="btn-inline" id="cancel-edit-btn" hidden>
+          수정 취소
+        </button>
+      </div>
+
+      <form id="post-form" class="editor-form">
+        <input type="hidden" id="post-id" name="id" value="" />
+
+        <div class="form-grid-3">
+          <div class="field">
+            <label for="post-kind" class="field-label">KIND *</label>
+            <select id="post-kind" name="kind" class="field-input" required>
+              <option value="work">work (포트폴리오)</option>
+              <option value="devlog">devlog (개발일지)</option>
+            </select>
+          </div>
+
+          <div class="field">
+            <label for="post-category" class="field-label">CATEGORY *</label>
+            <select id="post-category" name="category" class="field-input" required>
+              {
+                CATEGORIES.map((cat) => (
+                  <option value={cat}>● {cat.toUpperCase()}</option>
+                ))
+              }
+            </select>
+          </div>
+
+          <div class="field">
+            <label for="post-status" class="field-label">STATUS *</label>
+            <select id="post-status" name="status" class="field-input" required>
+              <option value="released">● released (공개)</option>
+              <option value="in-progress">○ in-progress (진행중)</option>
+            </select>
+          </div>
+        </div>
+
+        <div class="form-grid-2">
+          <div class="field">
+            <label for="post-title" class="field-label">TITLE *</label>
+            <input
+              id="post-title"
+              name="title"
+              type="text"
+              class="field-input"
+              required
+              placeholder="예: Focus Timer"
+            />
+          </div>
+
+          <div class="field">
+            <label for="post-slug" class="field-label">SLUG *</label>
+            <input
+              id="post-slug"
+              name="slug"
+              type="text"
+              class="field-input mono"
+              required
+              placeholder="예: focus-timer 또는 2026-12-23-dev-note"
+            />
+          </div>
+        </div>
+
+        <div class="form-grid-3">
+          <div class="field">
+            <label for="post-project" class="field-label">PROJECT / CLIENT</label>
+            <input
+              id="post-project"
+              name="client_or_project"
+              type="text"
+              class="field-input"
+              placeholder="예: Personal 또는 Focus Timer"
+            />
+          </div>
+
+          <div class="field">
+            <label for="post-role" class="field-label">ROLE</label>
+            <input
+              id="post-role"
+              name="role"
+              type="text"
+              class="field-input"
+              placeholder="예: Design & iOS Dev"
+            />
+          </div>
+
+          <div class="field">
+            <label for="post-year" class="field-label">YEAR / DATE</label>
+            <input
+              id="post-year"
+              name="year"
+              type="text"
+              class="field-input mono"
+              placeholder="예: 2026 또는 2026.12.23"
+            />
+          </div>
+        </div>
+
+        <div class="field">
+          <label for="post-summary" class="field-label">SUMMARY</label>
+          <input
+            id="post-summary"
+            name="summary"
+            type="text"
+            class="field-input"
+            placeholder="목록 프리뷰와 상단에 표시되는 한 줄 요약"
+          />
+        </div>
+
+        <!-- Thumbnail URL + Upload (Optional) -->
+        <div class="field">
+          <div class="field-label-row">
+            <label for="post-thumbnail" class="field-label">THUMBNAIL URL (선택)</label>
+            <label class="upload-trigger">
+              <span>+ 썸네일 업로드</span>
+              <input
+                type="file"
+                id="thumb-file-input"
+                accept="image/*"
+                hidden
+              />
+            </label>
+          </div>
+          <div class="thumb-input-row">
+            <input
+              id="post-thumbnail"
+              name="thumbnail_url"
+              type="text"
+              inputmode="url"
+              class="field-input mono"
+              placeholder="선택 사항 — 비워 두면 썸네일 없이 저장됩니다"
+            />
+            <div class="thumb-mini-preview" id="thumb-mini-preview" hidden>
+              <img id="thumb-mini-img" src="" alt="썸네일 미리보기" />
+            </div>
+          </div>
+          <p class="field-hint" id="thumb-upload-status" hidden></p>
+        </div>
+
+        <!-- Markdown Body + Upload / Paste / Preview -->
+        <div class="field">
+          <div class="field-label-row">
+            <label for="post-content" class="field-label">CONTENT (MARKDOWN)</label>
+            <div class="editor-toolbar">
+              <label class="upload-trigger">
+                <span>+ 본문 이미지 삽입</span>
+                <input
+                  type="file"
+                  id="content-file-input"
+                  accept="image/*"
+                  multiple
+                  hidden
+                />
+              </label>
+              <button
+                type="button"
+                class="toolbar-tab is-active"
+                data-editor-mode="write"
+              >
+                작성
+              </button>
+              <button
+                type="button"
+                class="toolbar-tab"
+                data-editor-mode="preview"
+              >
+                미리보기
+              </button>
+            </div>
+          </div>
+
+          <textarea
+            id="post-content"
+            name="content"
+            class="field-input field-textarea mono"
+            rows="14"
+            placeholder="마크다운으로 본문을 작성하세요. 스크린샷을 복사(Cmd+V)하거나 파일을 끌어다 놓으면 archive-media 버킷에 자동 업로드됩니다."
+          ></textarea>
+
+          <div
+            id="markdown-preview"
+            class="markdown-preview-box prose"
+            hidden
+          ></div>
+
+          <p class="field-hint" id="content-upload-status">
+            팁: 이미지 복사 후 본문에 붙여넣기(Ctrl/Cmd+V) 또는 드래그앤드롭하면 자동 업로드됩니다.
+          </p>
+        </div>
+
+        <p class="form-feedback" id="post-feedback" hidden></p>
+
+        <div class="btn-row" style="margin-top: 0.25rem;">
+          <button type="submit" class="btn btn-accent" id="save-post-btn">
+            저장하기
+          </button>
+          <a href="/" class="btn" id="view-saved-link" hidden>
+            저장된 글 보기 →
+          </a>
+        </div>
+      </form>
+    </section>
+
+    <!-- Existing Posts List -->
+    <section class="section" aria-labelledby="manage-posts-heading">
+      <div class="section-header">
+        <h2 id="manage-posts-heading" class="section-title">
+          POSTS ARCHIVE
+        </h2>
+        <div class="manage-filter-bar" role="toolbar" aria-label="종류별 필터">
+          <button type="button" class="legend-chip" data-manage-kind="all" aria-pressed="true">
+            ALL
+          </button>
+          <button type="button" class="legend-chip" data-manage-kind="work" aria-pressed="false">
+            WORK
+          </button>
+          <button type="button" class="legend-chip" data-manage-kind="devlog" aria-pressed="false">
+            DEVLOG
+          </button>
+        </div>
+      </div>
+
+      <ul class="manage-list" id="manage-posts-list"></ul>
+      <p class="catalog-empty" id="manage-posts-status">
+        게시물 목록을 불러오는 중입니다...
+      </p>
+    </section>
+  </div>
+</section>
+
+<script>
+  import {
+    fetchPostsByKind,
+    formatPostDate,
+    isSupabaseConfigured,
+    normalizeCategory,
+    normalizeStatus,
+    postHref,
+    slugify,
+    supabase,
+    uploadMediaFile,
+    type PostCategory,
+    type PostInput,
+    type PostKind,
+    type PostRecord,
+    type PostStatus,
+  } from '../lib/supabase';
+  import { renderMarkdownSafe } from '../lib/markdown';
+
+  const authLoading = document.getElementById('auth-loading');
+  const loginPanel = document.getElementById('login-panel');
+  const adminWorkspace = document.getElementById('admin-workspace');
+  const adminUserEmail = document.getElementById('admin-user-email');
+
+  const loginForm = document.getElementById('login-form') as HTMLFormElement | null;
+  const loginEmail = document.getElementById('login-email') as HTMLInputElement | null;
+  const loginPassword = document.getElementById('login-password') as HTMLInputElement | null;
+  const loginError = document.getElementById('login-error');
+  const loginSubmitBtn = document.getElementById('login-submit-btn') as HTMLButtonElement | null;
+  const logoutBtn = document.getElementById('logout-btn') as HTMLButtonElement | null;
+
+  const newPostBtn = document.getElementById('new-post-btn') as HTMLButtonElement | null;
+  const cancelEditBtn = document.getElementById('cancel-edit-btn') as HTMLButtonElement | null;
+  const editorHeading = document.getElementById('editor-heading');
+
+  const postForm = document.getElementById('post-form') as HTMLFormElement | null;
+  const idInput = document.getElementById('post-id') as HTMLInputElement | null;
+  const kindInput = document.getElementById('post-kind') as HTMLSelectElement | null;
+  const categoryInput = document.getElementById('post-category') as HTMLSelectElement | null;
+  const statusInput = document.getElementById('post-status') as HTMLSelectElement | null;
+  const titleInput = document.getElementById('post-title') as HTMLInputElement | null;
+  const slugInput = document.getElementById('post-slug') as HTMLInputElement | null;
+  const projectInput = document.getElementById('post-project') as HTMLInputElement | null;
+  const roleInput = document.getElementById('post-role') as HTMLInputElement | null;
+  const yearInput = document.getElementById('post-year') as HTMLInputElement | null;
+  const summaryInput = document.getElementById('post-summary') as HTMLInputElement | null;
+  const thumbInput = document.getElementById('post-thumbnail') as HTMLInputElement | null;
+  const contentInput = document.getElementById('post-content') as HTMLTextAreaElement | null;
+
+  const thumbFileInput = document.getElementById('thumb-file-input') as HTMLInputElement | null;
+  const thumbMiniPreview = document.getElementById('thumb-mini-preview');
+  const thumbMiniImg = document.getElementById('thumb-mini-img') as HTMLImageElement | null;
+  const thumbUploadStatus = document.getElementById('thumb-upload-status');
+
+  const contentFileInput = document.getElementById('content-file-input') as HTMLInputElement | null;
+  const contentUploadStatus = document.getElementById('content-upload-status');
+  const markdownPreview = document.getElementById('markdown-preview');
+  const modeButtons = Array.from(
+    document.querySelectorAll<HTMLButtonElement>('[data-editor-mode]'),
+  );
+
+  const savePostBtn = document.getElementById('save-post-btn') as HTMLButtonElement | null;
+  const postFeedback = document.getElementById('post-feedback');
+  const viewSavedLink = document.getElementById('view-saved-link') as HTMLAnchorElement | null;
+
+  const manageList = document.getElementById('manage-posts-list') as HTMLUListElement | null;
+  const manageStatus = document.getElementById('manage-posts-status');
+  const manageHeading = document.getElementById('manage-posts-heading');
+  const manageKindButtons = Array.from(
+    document.querySelectorAll<HTMLButtonElement>('[data-manage-kind]'),
+  );
+
+  let cachedPosts: PostRecord[] = [];
+  let manageFilter: 'all' | PostKind = 'all';
+  let slugManuallyEdited = false;
+
+  function setFeedback(el: HTMLElement | null, text: string, kind: 'ok' | 'error' | 'clear') {
+    if (!el) return;
+    if (kind === 'clear') {
+      el.hidden = true;
+      el.textContent = '';
+      el.classList.remove('is-error', 'is-ok');
+      return;
+    }
+    el.hidden = false;
+    el.textContent = text;
+    el.classList.toggle('is-error', kind === 'error');
+    el.classList.toggle('is-ok', kind === 'ok');
+  }
+
+  function syncThumbPreview() {
+    if (!thumbInput || !thumbMiniPreview || !thumbMiniImg) return;
+    const url = thumbInput.value.trim();
+    if (url) {
+      thumbMiniImg.onerror = () => {
+        thumbMiniPreview.hidden = true;
+      };
+      thumbMiniImg.src = url;
+      thumbMiniPreview.hidden = false;
+    } else {
+      thumbMiniPreview.hidden = true;
+      thumbMiniImg.removeAttribute('src');
+    }
+  }
+
+  function insertAtCursor(textarea: HTMLTextAreaElement, snippet: string) {
+    const start = textarea.selectionStart ?? textarea.value.length;
+    const end = textarea.selectionEnd ?? textarea.value.length;
+    const before = textarea.value.slice(0, start);
+    const after = textarea.value.slice(end);
+    const prefix = before.length > 0 && !before.endsWith('\n') ? '\n\n' : '';
+    const suffix = after.length > 0 && !after.startsWith('\n') ? '\n\n' : '\n';
+    textarea.value = `${before}${prefix}${snippet}${suffix}${after}`;
+    const nextPos = start + prefix.length + snippet.length + suffix.length;
+    textarea.setSelectionRange(nextPos, nextPos);
+    textarea.focus();
+  }
+
+  function setEditorMode(mode: 'write' | 'preview') {
+    if (!contentInput || !markdownPreview) return;
+    for (const btn of modeButtons) {
+      btn.classList.toggle('is-active', btn.dataset.editorMode === mode);
+    }
+    if (mode === 'preview') {
+      markdownPreview.innerHTML =
+        renderMarkdownSafe(contentInput.value) ||
+        '<p class="muted">미리볼 본문 내용이 없습니다.</p>';
+      contentInput.hidden = true;
+      markdownPreview.hidden = false;
+    } else {
+      markdownPreview.hidden = true;
+      contentInput.hidden = false;
+    }
+  }
+
+  function resetFormToNew() {
+    if (!postForm) return;
+    postForm.reset();
+    if (idInput) idInput.value = '';
+    if (kindInput) kindInput.value = 'work';
+    if (categoryInput) categoryInput.value = 'app';
+    if (statusInput) statusInput.value = 'released';
+    if (yearInput) yearInput.value = String(new Date().getFullYear());
+    if (editorHeading) editorHeading.textContent = 'NEW POST';
+    if (savePostBtn) savePostBtn.textContent = '저장하기';
+    if (cancelEditBtn) cancelEditBtn.hidden = true;
+    if (viewSavedLink) viewSavedLink.hidden = true;
+    slugManuallyEdited = false;
+    syncThumbPreview();
+    setEditorMode('write');
+    setFeedback(postFeedback, '', 'clear');
+
+    const url = new URL(window.location.href);
+    url.searchParams.delete('edit');
+    window.history.replaceState({}, '', url);
+  }
+
+  function populateFormForEdit(post: PostRecord) {
+    if (idInput) idInput.value = post.id;
+    if (kindInput) kindInput.value = post.kind;
+    if (categoryInput) categoryInput.value = normalizeCategory(post.category);
+    if (statusInput) statusInput.value = normalizeStatus(post.status);
+    if (titleInput) titleInput.value = post.title;
+    if (slugInput) slugInput.value = post.slug;
+    if (projectInput) projectInput.value = post.client_or_project || '';
+    if (roleInput) roleInput.value = post.role || '';
+    if (yearInput) yearInput.value = post.year || '';
+    if (summaryInput) summaryInput.value = post.summary || '';
+    if (thumbInput) thumbInput.value = post.thumbnail_url || '';
+    if (contentInput) contentInput.value = post.content || '';
+
+    slugManuallyEdited = true;
+    syncThumbPreview();
+    setEditorMode('write');
+
+    if (editorHeading) editorHeading.textContent = `EDITING — ${post.title}`;
+    if (savePostBtn) savePostBtn.textContent = '수정 완료';
+    if (cancelEditBtn) cancelEditBtn.hidden = false;
+    if (viewSavedLink) {
+      viewSavedLink.href = postHref(post);
+      viewSavedLink.hidden = false;
+    }
+    setFeedback(postFeedback, '', 'clear');
+    window.scrollTo({ top: 0, behavior: 'smooth' });
+  }
+
+  function renderManageList() {
+    if (!manageList || !manageStatus) return;
+
+    const filtered = cachedPosts.filter(
+      (p) => manageFilter === 'all' || p.kind === manageFilter,
+    );
+
+    if (manageHeading) {
+      manageHeading.textContent = `POSTS ARCHIVE (${String(filtered.length).padStart(2, '0')})`;
+    }
+
+    manageList.innerHTML = '';
+
+    if (filtered.length === 0) {
+      manageStatus.hidden = false;
+      manageStatus.textContent =
+        cachedPosts.length === 0
+          ? '아직 작성된 글이 없습니다. 위 에디터에서 첫 글을 작성해 보세요.'
+          : '선택한 분류에 해당하는 글이 없습니다.';
+      return;
+    }
+
+    manageStatus.hidden = true;
+
+    for (const post of filtered) {
+      const cat = normalizeCategory(post.category);
+      const st = normalizeStatus(post.status);
+
+      const li = document.createElement('li');
+      li.className = 'manage-item';
+
+      const info = document.createElement('div');
+      info.className = 'manage-item-info';
+
+      const metaLine = document.createElement('div');
+      metaLine.className = 'manage-item-meta';
+
+      const dot = document.createElement('span');
+      dot.className = `status-dot ${st === 'released' ? 'is-released' : 'is-in-progress'}`;
+
+      const kindTag = document.createElement('span');
+      kindTag.className = 'tag';
+      kindTag.textContent = post.kind.toUpperCase();
+
+      const catText = document.createElement('span');
+      catText.className = 'mono muted';
+      catText.textContent = `● ${cat.toUpperCase()}`;
+
+      const dateText = document.createElement('span');
+      dateText.className = 'mono muted';
+      dateText.textContent = post.year?.trim() || formatPostDate(post.created_at);
+
+      metaLine.append(dot, kindTag, catText, dateText);
+
+      const titleEl = document.createElement('div');
+      titleEl.className = 'manage-item-title';
+      titleEl.textContent = post.title;
+
+      const slugEl = document.createElement('div');
+      slugEl.className = 'mono muted';
+      slugEl.style.fontSize = '0.72rem';
+      slugEl.textContent = postHref(post);
+
+      info.append(metaLine, titleEl, slugEl);
+
+      const actions = document.createElement('div');
+      actions.className = 'manage-item-actions';
+
+      const viewBtn = document.createElement('a');
+      viewBtn.href = postHref(post);
+      viewBtn.className = 'btn-sm';
+      viewBtn.textContent = '보기 ↗';
+
+      const editBtn = document.createElement('button');
+      editBtn.type = 'button';
+      editBtn.className = 'btn-sm';
+      editBtn.textContent = '수정';
+      editBtn.addEventListener('click', () => populateFormForEdit(post));
+
+      const deleteBtn = document.createElement('button');
+      deleteBtn.type = 'button';
+      deleteBtn.className = 'btn-sm btn-danger';
+      deleteBtn.textContent = '삭제';
+      deleteBtn.addEventListener('click', async () => {
+        const ok = window.confirm(`"${post.title}" 글을 삭제할까요? 이 작업은 되돌릴 수 없습니다.`);
+        if (!ok) return;
+        deleteBtn.disabled = true;
+        deleteBtn.textContent = '삭제중...';
+        const { error } = await supabase.from('posts').delete().eq('id', post.id);
+        if (error) {
+          alert(`삭제 실패: ${error.message}`);
+          deleteBtn.disabled = false;
+          deleteBtn.textContent = '삭제';
+          return;
+        }
+        if (idInput?.value === post.id) {
+          resetFormToNew();
+        }
+        await refreshPosts();
+      });
+
+      actions.append(viewBtn, editBtn, deleteBtn);
+      li.append(info, actions);
+      manageList.appendChild(li);
+    }
+  }
+
+  async function refreshPosts() {
+    if (!manageStatus) return;
+    try {
+      cachedPosts = await fetchPostsByKind();
+      renderManageList();
+
+      const editId = new URLSearchParams(window.location.search).get('edit');
+      if (editId && !idInput?.value) {
+        const target = cachedPosts.find((p) => p.id === editId);
+        if (target) populateFormForEdit(target);
+      }
+    } catch (err) {
+      console.error('[WriteWorkspace] fetchPosts error:', err);
+      manageStatus.hidden = false;
+      manageStatus.textContent = '게시물 목록을 불러오지 못했습니다. Supabase posts 테이블을 확인해 주세요.';
+    }
+  }
+
+  async function handleContentImages(files: FileList | File[]) {
+    if (!contentInput || !contentUploadStatus) return;
+    const imageFiles = Array.from(files).filter((f) => f.type.startsWith('image/'));
+    if (imageFiles.length === 0) return;
+
+    contentUploadStatus.textContent = `이미지 ${imageFiles.length}개 업로드 중...`;
+    try {
+      for (const file of imageFiles) {
+        const publicUrl = await uploadMediaFile(file, 'content');
+        const alt = file.name ? file.name.replace(/\.[^.]+$/, '') : 'image';
+        insertAtCursor(contentInput, `![${alt}](${publicUrl})`);
+      }
+      contentUploadStatus.textContent = `업로드 완료 (${imageFiles.length}개) — archive-media 버킷에 저장되었습니다.`;
+    } catch (err: unknown) {
+      const msg = err instanceof Error ? err.message : '알 수 없는 오류';
+      contentUploadStatus.textContent = `이미지 업로드 실패: ${msg}`;
+    }
+  }
+
+  // Event listeners
+  titleInput?.addEventListener('input', () => {
+    if (!slugInput || slugManuallyEdited) return;
+    const baseSlug = slugify(titleInput.value);
+    if (kindInput?.value === 'devlog' && baseSlug) {
+      const now = new Date();
+      const datePrefix = `${now.getFullYear()}-${String(now.getMonth() + 1).padStart(2, '0')}-${String(now.getDate()).padStart(2, '0')}`;
+      slugInput.value = `${datePrefix}-${baseSlug}`;
+    } else {
+      slugInput.value = baseSlug;
+    }
+  });
+
+  slugInput?.addEventListener('input', () => {
+    slugManuallyEdited = slugInput.value.trim().length > 0;
+  });
+
+  kindInput?.addEventListener('change', () => {
+    if (!yearInput || idInput?.value) return;
+    if (kindInput.value === 'devlog') {
+      const now = new Date();
+      yearInput.value = `${now.getFullYear()}.${String(now.getMonth() + 1).padStart(2, '0')}.${String(now.getDate()).padStart(2, '0')}`;
+    } else {
+      yearInput.value = String(new Date().getFullYear());
+    }
+  });
+
+  thumbInput?.addEventListener('input', syncThumbPreview);
+
+  thumbFileInput?.addEventListener('change', async () => {
+    const file = thumbFileInput.files?.[0];
+    if (!file || !thumbInput || !thumbUploadStatus) return;
+    thumbUploadStatus.hidden = false;
+    thumbUploadStatus.textContent = '썸네일 업로드 중...';
+    try {
+      const url = await uploadMediaFile(file, 'thumbnails');
+      thumbInput.value = url;
+      syncThumbPreview();
+      thumbUploadStatus.textContent = '썸네일 업로드 완료 (archive-media)';
+    } catch (err: unknown) {
+      const msg = err instanceof Error ? err.message : '알 수 없는 오류';
+      thumbUploadStatus.textContent = `썸네일 업로드 실패: ${msg}`;
+    } finally {
+      thumbFileInput.value = '';
+    }
+  });
+
+  contentFileInput?.addEventListener('change', async () => {
+    if (contentFileInput.files && contentFileInput.files.length > 0) {
+      await handleContentImages(contentFileInput.files);
+      contentFileInput.value = '';
+    }
+  });
+
+  contentInput?.addEventListener('paste', async (event) => {
+    const items = event.clipboardData?.items;
+    if (!items) return;
+    const files: File[] = [];
+    for (const item of Array.from(items)) {
+      if (item.type.startsWith('image/')) {
+        const f = item.getAsFile();
+        if (f) files.push(f);
+      }
+    }
+    if (files.length > 0) {
+      event.preventDefault();
+      await handleContentImages(files);
+    }
+  });
+
+  contentInput?.addEventListener('dragover', (event) => {
+    event.preventDefault();
+  });
+
+  contentInput?.addEventListener('drop', async (event) => {
+    const files = event.dataTransfer?.files;
+    if (!files || files.length === 0) return;
+    const hasImage = Array.from(files).some((f) => f.type.startsWith('image/'));
+    if (hasImage) {
+      event.preventDefault();
+      await handleContentImages(files);
+    }
+  });
+
+  for (const btn of modeButtons) {
+    btn.addEventListener('click', () => {
+      setEditorMode(btn.dataset.editorMode === 'preview' ? 'preview' : 'write');
+    });
+  }
+
+  for (const btn of manageKindButtons) {
+    btn.addEventListener('click', () => {
+      const k = btn.dataset.manageKind;
+      manageFilter = k === 'work' || k === 'devlog' ? k : 'all';
+      for (const b of manageKindButtons) {
+        b.setAttribute('aria-pressed', b === btn ? 'true' : 'false');
+      }
+      renderManageList();
+    });
+  }
+
+  newPostBtn?.addEventListener('click', () => {
+    resetFormToNew();
+    titleInput?.focus();
+  });
+
+  cancelEditBtn?.addEventListener('click', () => {
+    resetFormToNew();
+  });
+
+  loginForm?.addEventListener('submit', async (event) => {
+    event.preventDefault();
+    if (!loginEmail || !loginPassword || !loginSubmitBtn) return;
+
+    setFeedback(loginError, '', 'clear');
+    loginSubmitBtn.disabled = true;
+    loginSubmitBtn.textContent = '로그인 중...';
+
+    const { error } = await supabase.auth.signInWithPassword({
+      email: loginEmail.value.trim(),
+      password: loginPassword.value,
+    });
+
+    loginSubmitBtn.disabled = false;
+    loginSubmitBtn.textContent = '로그인';
+
+    if (error) {
+      setFeedback(loginError, `로그인 실패: ${error.message}`, 'error');
+      return;
+    }
+
+    loginPassword.value = '';
+  });
+
+  logoutBtn?.addEventListener('click', async () => {
+    await supabase.auth.signOut();
+  });
+
+  postForm?.addEventListener('submit', async (event) => {
+    event.preventDefault();
+    if (
+      !kindInput ||
+      !categoryInput ||
+      !statusInput ||
+      !titleInput ||
+      !slugInput ||
+      !savePostBtn
+    ) {
+      return;
+    }
+
+    const editingId = idInput?.value.trim() ?? '';
+    const cleanSlug = slugify(slugInput.value) || slugify(titleInput.value);
+    if (!cleanSlug) {
+      setFeedback(postFeedback, '유효한 슬러그를 입력해 주세요.', 'error');
+      return;
+    }
+    slugInput.value = cleanSlug;
+
+    const rawThumb = thumbInput?.value.trim() ?? '';
+
+    const payload: PostInput = {
+      kind: (kindInput.value === 'devlog' ? 'devlog' : 'work') as PostKind,
+      title: titleInput.value.trim(),
+      slug: cleanSlug,
+      category: normalizeCategory(categoryInput.value) as PostCategory,
+      status: normalizeStatus(statusInput.value) as PostStatus,
+      client_or_project: projectInput?.value.trim() ?? '',
+      role: roleInput?.value.trim() ?? '',
+      year: yearInput?.value.trim() ?? '',
+      summary: summaryInput?.value.trim() ?? '',
+      content: contentInput?.value ?? '',
+      thumbnail_url: rawThumb ? rawThumb : null,
+    };
+
+    savePostBtn.disabled = true;
+    savePostBtn.textContent = editingId ? '수정 중...' : '저장 중...';
+    setFeedback(postFeedback, '', 'clear');
+
+    const result = editingId
+      ? await supabase
+          .from('posts')
+          .update(payload)
+          .eq('id', editingId)
+          .select('*')
+          .single()
+      : await supabase.from('posts').insert(payload).select('*').single();
+
+    savePostBtn.disabled = false;
+    savePostBtn.textContent = editingId ? '수정 완료' : '저장하기';
+
+    if (result.error) {
+      setFeedback(postFeedback, `저장 실패: ${result.error.message}`, 'error');
+      return;
+    }
+
+    const saved = result.data as PostRecord;
+    if (idInput) idInput.value = saved.id;
+    if (editorHeading) editorHeading.textContent = `EDITING — ${saved.title}`;
+    if (savePostBtn) savePostBtn.textContent = '수정 완료';
+    if (cancelEditBtn) cancelEditBtn.hidden = false;
+    if (viewSavedLink) {
+      viewSavedLink.href = postHref(saved);
+      viewSavedLink.hidden = false;
+    }
+    setFeedback(
+      postFeedback,
+      editingId ? '글이 수정되었습니다.' : '새 글이 저장되었습니다.',
+      'ok',
+    );
+    await refreshPosts();
+  });
+
+  function applySessionUI(email: string | null) {
+    if (authLoading) authLoading.hidden = true;
+    if (email) {
+      if (loginPanel) loginPanel.hidden = true;
+      if (adminWorkspace) adminWorkspace.hidden = false;
+      if (adminUserEmail) adminUserEmail.textContent = email;
+      if (yearInput && !yearInput.value && !idInput?.value) {
+        yearInput.value = String(new Date().getFullYear());
+      }
+      refreshPosts();
+    } else {
+      if (adminWorkspace) adminWorkspace.hidden = true;
+      if (loginPanel) loginPanel.hidden = false;
+      cachedPosts = [];
+    }
+  }
+
+  if (!isSupabaseConfigured) {
+    if (authLoading) {
+      authLoading.textContent =
+        'Supabase 환경변수(PUBLIC_SUPABASE_URL, PUBLIC_SUPABASE_ANON_KEY)를 설정해 주세요.';
+    }
+  } else {
+    supabase.auth.getSession().then(({ data }) => {
+      applySessionUI(data.session?.user?.email ?? null);
+    });
+
+    supabase.auth.onAuthStateChange((_event, session) => {
+      applySessionUI(session?.user?.email ?? null);
+    });
+  }
+</script>

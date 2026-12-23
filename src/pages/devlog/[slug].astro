@@ -1,0 +1,24 @@
+---
+import BaseLayout from '../../layouts/BaseLayout.astro';
+import PostDetailView from '../../components/PostDetailView.astro';
+import { fetchPostsByKind } from '../../lib/supabase';
+
+export async function getStaticPaths() {
+  try {
+    const posts = await fetchPostsByKind('devlog');
+    return posts.map((post) => ({
+      params: { slug: post.slug },
+      props: { title: post.title, summary: post.summary },
+    }));
+  } catch {
+    return [];
+  }
+}
+
+const { slug = '' } = Astro.params;
+const { title = 'Devlog', summary } = Astro.props;
+---
+
+<BaseLayout title={title} description={summary}>
+  <PostDetailView kind="devlog" initialSlug={slug} />
+</BaseLayout>

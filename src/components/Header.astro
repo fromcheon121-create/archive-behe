@@ -1,0 +1,80 @@
+---
+import { SITE } from '../data/site';
+
+interface Props {
+  currentPath: string;
+}
+
+const { currentPath } = Astro.props;
+
+const navItems = [
+  { href: '/', label: 'WORK', match: (p: string) => p === '/' || p.startsWith('/portfolio') },
+  { href: '/devlog', label: 'DEVLOG', match: (p: string) => p.startsWith('/devlog') },
+  { href: '/support', label: 'SUPPORT', match: (p: string) => p.startsWith('/support') },
+  { href: '/privacy', label: 'PRIVACY', match: (p: string) => p.startsWith('/privacy') },
+];
+const isEditActive = currentPath.startsWith('/edit') || currentPath.startsWith('/admin');
+---
+
+<header class="site-header">
+  <div class="masthead-inner">
+    <div class="masthead-left">
+      <a href="/" class="masthead-title" aria-label={SITE.title}>
+        {SITE.title}
+      </a>
+    </div>
+
+    <nav class="masthead-nav" aria-label="주 메뉴">
+      {
+        navItems.map((item) => (
+          <a
+            href={item.href}
+            class:list={['masthead-tab', { 'is-active': item.match(currentPath) }]}
+            aria-current={item.match(currentPath) ? 'page' : undefined}
+          >
+            {item.label}
+          </a>
+        ))
+      }
+      <a
+        href="/edit"
+        id="nav-edit-tab"
+        class:list={['masthead-tab', { 'is-active': isEditActive }]}
+        aria-current={isEditActive ? 'page' : undefined}
+        hidden={!isEditActive}
+      >
+        EDIT
+      </a>
+      <span class="masthead-star" aria-hidden="true">
+        <svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="1.4">
+          <line x1="12" y1="2" x2="12" y2="22" />
+          <line x1="2" y1="12" x2="22" y2="12" />
+          <line x1="4.9" y1="4.9" x2="19.1" y2="19.1" />
+          <line x1="19.1" y1="4.9" x2="4.9" y2="19.1" />
+        </svg>
+      </span>
+    </nav>
+  </div>
+</header>
+
+<script>
+  import { supabase, isSupabaseConfigured } from '../lib/supabase';
+
+  const editTab = document.getElementById('nav-edit-tab');
+  if (editTab && isSupabaseConfigured) {
+    const syncAuthTab = (signedIn: boolean) => {
+      const onEditPage =
+        window.location.pathname.startsWith('/edit') ||
+        window.location.pathname.startsWith('/admin');
+      editTab.hidden = !signedIn && !onEditPage;
+    };
+
+    supabase.auth.getSession().then(({ data }) => {
+      syncAuthTab(Boolean(data.session));
+    });
+
+    supabase.auth.onAuthStateChange((_event, session) => {
+      syncAuthTab(Boolean(session));
+    });
+  }
+</script>

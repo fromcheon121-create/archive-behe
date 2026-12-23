@@ -1,0 +1,6 @@
+{
+  "rewrites": [
+    { "source": "/portfolio/:slug", "destination": "/portfolio/view" },
+    { "source": "/devlog/:slug", "destination": "/devlog/view" }
+  ]
+}

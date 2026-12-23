@@ -1,0 +1,357 @@
+---
+import type { PostKind } from '../lib/supabase';
+
+interface Props {
+  kind?: PostKind;
+  initialSlug?: string;
+}
+
+const { kind, initialSlug = '' } = Astro.props;
+---
+
+<article
+  class="post-detail-root"
+  data-post-kind={kind ?? ''}
+  data-initial-slug={initialSlug}
+>
+  <div class="detail-loading" data-detail-loading>
+    글을 불러오는 중입니다...
+  </div>
+
+  <div class="detail-error box" data-detail-error hidden>
+    <h1 class="page-title" data-error-title>글을 찾을 수 없습니다</h1>
+    <p class="page-lead" data-error-message>
+      요청하신 게시물이 존재하지 않거나 삭제되었습니다.
+    </p>
+    <div class="btn-row">
+      <a href="/" class="btn">← WORK INDEX</a>
+      <a href="/devlog" class="btn">DEVLOG</a>
+    </div>
+  </div>
+
+  <div data-detail-body hidden>
+    <header class="page-header">
+      <div class="breadcrumb" data-detail-breadcrumb></div>
+      <h1 class="page-title" data-detail-title></h1>
+      <p class="page-lead" data-detail-summary></p>
+
+      <div class="meta-grid">
+        <div class="meta-cell">
+          <span class="meta-label" data-meta-client-label>CLIENT / CAT</span>
+          <span class="meta-value" data-meta-client></span>
+        </div>
+        <div class="meta-cell">
+          <span class="meta-label">ROLE</span>
+          <span class="meta-value" data-meta-role></span>
+        </div>
+        <div class="meta-cell">
+          <span class="meta-label">TYPE</span>
+          <span class="meta-value mono" data-meta-type></span>
+        </div>
+        <div class="meta-cell">
+          <span class="meta-label" data-meta-year-label>YEAR</span>
+          <span class="meta-value mono" data-meta-year></span>
+        </div>
+        <div class="meta-cell">
+          <span class="meta-label">STATUS</span>
+          <span class="meta-value mono accent" data-meta-status></span>
+        </div>
+      </div>
+
+      <div class="btn-row">
+        <a href="/" class="btn" data-back-link>← 목록으로</a>
+        <a href="/edit" class="btn btn-accent" data-edit-link hidden>
+          이 글 수정하기
+        </a>
+      </div>
+    </header>
+
+    <figure class="hero-figure" data-hero-figure hidden>
+      <img data-hero-img src="" alt="" />
+    </figure>
+
+    <div class="prose" data-prose-content></div>
+
+    <section class="section" data-related-section hidden>
+      <div class="section-header">
+        <h2 class="section-title" data-related-heading>RELATED DEVLOG</h2>
+        <a
+          href="/devlog"
+          class="mono"
+          style="font-size: 0.76rem; text-decoration: none;"
+          data-related-all-link
+        >
+          필터링해서 보기 &gt;
+        </a>
+      </div>
+      <ul class="dotted-list" data-related-list></ul>
+    </section>
+  </div>
+</article>
+
+<script>
+  import {
+    fetchPostBySlug,
+    fetchRelatedDevlogs,
+    formatPostDate,
+    isSupabaseConfigured,
+    normalizeCategory,
+    normalizeStatus,
+    postHref,
+    supabase,
+    type PostKind,
+    type PostRecord,
+  } from '../lib/supabase';
+  import { renderMarkdownSafe } from '../lib/markdown';
+  import { SITE } from '../data/site';
+
+  const root = document.querySelector<HTMLElement>('.post-detail-root');
+
+  function resolveRouteParams(): { kind: PostKind | null; slug: string } {
+    if (!root) return { kind: null, slug: '' };
+
+    const attrKind = root.dataset.postKind;
+    const attrSlug = root.dataset.initialSlug ?? '';
+    const params = new URLSearchParams(window.location.search);
+    const querySlug = params.get('slug') ?? '';
+    const pathname = window.location.pathname.replace(/\/+$/, '');
+
+    let kind: PostKind | null =
+      attrKind === 'work' || attrKind === 'devlog' ? attrKind : null;
+    let slug = attrSlug || querySlug;
+
+    if (!kind || !slug) {
+      const portfolioMatch = pathname.match(/^\/portfolio\/([^/]+)$/);
+      const devlogMatch = pathname.match(/^\/devlog\/([^/]+)$/);
+
+      if (portfolioMatch && portfolioMatch[1] !== 'view') {
+        kind = 'work';
+        slug = decodeURIComponent(portfolioMatch[1]);
+      } else if (devlogMatch && devlogMatch[1] !== 'view') {
+        kind = 'devlog';
+        slug = decodeURIComponent(devlogMatch[1]);
+      }
+    }
+
+    return { kind, slug };
+  }
+
+  async function initDetail() {
+    if (!root) return;
+
+    const loadingEl = root.querySelector<HTMLElement>('[data-detail-loading]');
+    const errorEl = root.querySelector<HTMLElement>('[data-detail-error]');
+    const errorTitleEl = root.querySelector<HTMLElement>('[data-error-title]');
+    const errorMsgEl = root.querySelector<HTMLElement>('[data-error-message]');
+    const bodyEl = root.querySelector<HTMLElement>('[data-detail-body]');
+
+    const showError = (title: string, message: string) => {
+      if (loadingEl) loadingEl.hidden = true;
+      if (bodyEl) bodyEl.hidden = true;
+      if (errorTitleEl) errorTitleEl.textContent = title;
+      if (errorMsgEl) errorMsgEl.textContent = message;
+      if (errorEl) errorEl.hidden = false;
+    };
+
+    const { kind, slug } = resolveRouteParams();
+
+    if (!kind || !slug) {
+      showError('페이지를 찾을 수 없습니다', '요청하신 주소가 올바르지 않거나 이동되었습니다.');
+      return;
+    }
+
+    if (!isSupabaseConfigured) {
+      showError(
+        '환경변수 설정 필요',
+        'PUBLIC_SUPABASE_URL과 PUBLIC_SUPABASE_ANON_KEY를 확인해 주세요.',
+      );
+      return;
+    }
+
+    try {
+      const post = await fetchPostBySlug(kind, slug);
+      if (!post) {
+        showError('글을 찾을 수 없습니다', '해당 슬러그의 게시물이 아직 없거나 삭제되었습니다.');
+        return;
+      }
+
+      renderPost(post);
+
+      // Show edit shortcut if admin is logged in
+      const { data: sessionData } = await supabase.auth.getSession();
+      const editLink = root.querySelector<HTMLAnchorElement>('[data-edit-link]');
+      if (editLink && sessionData.session) {
+        editLink.href = `/edit?edit=${encodeURIComponent(post.id)}`;
+        editLink.hidden = false;
+      }
+
+      if (post.kind === 'work') {
+        loadRelated(post);
+      }
+    } catch (err) {
+      console.error('[PostDetailView] load error:', err);
+      showError('불러오기 오류', 'Supabase에서 게시물을 불러오는 중 오류가 발생했습니다.');
+    }
+  }
+
+  function renderPost(post: PostRecord) {
+    if (!root) return;
+
+    const loadingEl = root.querySelector<HTMLElement>('[data-detail-loading]');
+    const bodyEl = root.querySelector<HTMLElement>('[data-detail-body]');
+    const cat = normalizeCategory(post.category);
+    const st = normalizeStatus(post.status);
+    const yearDisplay = post.year?.trim() || formatPostDate(post.created_at) || '—';
+
+    document.title = `${post.title} — ${SITE.title}`;
+
+    const breadcrumb = root.querySelector<HTMLElement>('[data-detail-breadcrumb]');
+    if (breadcrumb) {
+      breadcrumb.innerHTML = '';
+      const aHome = document.createElement('a');
+      aHome.href = '/';
+      aHome.textContent = 'WORK INDEX';
+      breadcrumb.appendChild(aHome);
+
+      if (post.kind === 'devlog') {
+        breadcrumb.append(' / ');
+        const aDevlog = document.createElement('a');
+        aDevlog.href = '/devlog';
+        aDevlog.textContent = 'DEVLOG';
+        breadcrumb.appendChild(aDevlog);
+        breadcrumb.append(` / ${yearDisplay}`);
+      } else {
+        breadcrumb.append(` / ${cat.toUpperCase()} / ${post.slug.toUpperCase()}`);
+      }
+    }
+
+    const titleEl = root.querySelector<HTMLElement>('[data-detail-title]');
+    if (titleEl) titleEl.textContent = post.title;
+
+    const summaryEl = root.querySelector<HTMLElement>('[data-detail-summary]');
+    if (summaryEl) {
+      summaryEl.textContent = post.summary || '';
+      summaryEl.hidden = !post.summary;
+    }
+
+    const clientLabelEl = root.querySelector<HTMLElement>('[data-meta-client-label]');
+    const clientEl = root.querySelector<HTMLElement>('[data-meta-client]');
+    if (clientLabelEl) {
+      clientLabelEl.textContent = post.kind === 'devlog' ? 'PROJECT' : 'CLIENT / CAT';
+    }
+    if (clientEl) {
+      clientEl.innerHTML = '';
+      if (post.kind === 'devlog' && post.client_or_project) {
+        const aProj = document.createElement('a');
+        aProj.href = `/devlog?project=${encodeURIComponent(post.client_or_project)}`;
+        aProj.textContent = post.client_or_project;
+        clientEl.appendChild(aProj);
+      } else {
+        clientEl.textContent = post.client_or_project || '—';
+      }
+    }
+
+    const roleEl = root.querySelector<HTMLElement>('[data-meta-role]');
+    if (roleEl) roleEl.textContent = post.role || '—';
+
+    const typeEl = root.querySelector<HTMLElement>('[data-meta-type]');
+    if (typeEl) {
+      typeEl.textContent = `● ${cat.toUpperCase()}`;
+    }
+
+    const yearLabelEl = root.querySelector<HTMLElement>('[data-meta-year-label]');
+    const yearEl = root.querySelector<HTMLElement>('[data-meta-year]');
+    if (yearLabelEl) yearLabelEl.textContent = post.kind === 'devlog' ? 'DATE' : 'YEAR';
+    if (yearEl) yearEl.textContent = yearDisplay;
+
+    const statusEl = root.querySelector<HTMLElement>('[data-meta-status]');
+    if (statusEl) {
+      statusEl.textContent = st === 'released' ? '● RELEASED' : '○ IN PROGRESS';
+    }
+
+    const backLink = root.querySelector<HTMLAnchorElement>('[data-back-link]');
+    if (backLink) {
+      backLink.href = post.kind === 'devlog' ? '/devlog' : '/';
+      backLink.textContent = post.kind === 'devlog' ? '← DEVLOG 목록으로' : '← WORK INDEX로';
+    }
+
+    const heroFigure = root.querySelector<HTMLElement>('[data-hero-figure]');
+    const heroImg = root.querySelector<HTMLImageElement>('[data-hero-img]');
+    const heroUrl = (post.thumbnail_url ?? '').trim();
+    if (heroFigure && heroImg) {
+      if (heroUrl) {
+        heroImg.onerror = () => {
+          heroFigure.hidden = true;
+        };
+        heroImg.src = heroUrl;
+        heroImg.alt = post.title;
+        heroFigure.hidden = false;
+      } else {
+        heroImg.removeAttribute('src');
+        heroFigure.hidden = true;
+      }
+    }
+
+    const proseEl = root.querySelector<HTMLElement>('[data-prose-content]');
+    if (proseEl) {
+      proseEl.innerHTML = renderMarkdownSafe(post.content || '');
+    }
+
+    if (loadingEl) loadingEl.hidden = true;
+    if (bodyEl) bodyEl.hidden = false;
+  }
+
+  async function loadRelated(post: PostRecord) {
+    if (!root) return;
+    try {
+      const related = await fetchRelatedDevlogs(post.title);
+      if (related.length === 0) return;
+
+      const section = root.querySelector<HTMLElement>('[data-related-section]');
+      const heading = root.querySelector<HTMLElement>('[data-related-heading]');
+      const allLink = root.querySelector<HTMLAnchorElement>('[data-related-all-link]');
+      const list = root.querySelector<HTMLUListElement>('[data-related-list]');
+
+      if (!section || !list) return;
+
+      if (heading) {
+        heading.textContent = `RELATED DEVLOG (${String(related.length).padStart(2, '0')})`;
+      }
+      if (allLink) {
+        allLink.href = `/devlog?project=${encodeURIComponent(post.title)}`;
+      }
+
+      list.innerHTML = '';
+      for (const item of related) {
+        const li = document.createElement('li');
+        const a = document.createElement('a');
+        a.href = postHref(item);
+
+        const left = document.createElement('span');
+        const dt = document.createElement('span');
+        dt.className = 'muted';
+        dt.style.marginRight = '0.85rem';
+        dt.textContent = item.year?.trim() || formatPostDate(item.created_at);
+
+        const ttl = document.createElement('span');
+        ttl.textContent = item.title;
+
+        left.append(dt, ttl);
+
+        const chev = document.createElement('span');
+        chev.setAttribute('aria-hidden', 'true');
+        chev.textContent = '>';
+
+        a.append(left, chev);
+        li.appendChild(a);
+        list.appendChild(li);
+      }
+
+      section.hidden = false;
+    } catch {
+      // Non-critical related section
+    }
+  }
+
+  initDetail();
+</script>

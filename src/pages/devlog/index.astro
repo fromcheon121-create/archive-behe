@@ -1,0 +1,18 @@
+---
+import BaseLayout from '../../layouts/BaseLayout.astro';
+import ArchiveCatalog from '../../components/ArchiveCatalog.astro';
+---
+
+<BaseLayout
+  title="Devlog"
+  description="프로젝트별 개발 과정, 구현 기록, 스크린샷을 날짜순 카탈로그로 정리한 개발일지입니다."
+  fullBleed={true}
+>
+  <ArchiveCatalog
+    kind="devlog"
+    indexLabel="DEVLOG INDEX"
+    descriptor="chronological build notes, visual tests, and implementation logs across projects"
+    clientColumnLabel="PROJECT"
+    yearColumnLabel="DATE"
+  />
+</BaseLayout>

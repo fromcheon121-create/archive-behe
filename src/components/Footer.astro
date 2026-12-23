@@ -1,0 +1,17 @@
+---
+import { SITE } from '../data/site';
+---
+
+<footer class="site-footer">
+  <div class="footer-inner">
+    <span>© {SITE.copyrightYear} {SITE.author} — {SITE.title}</span>
+    <div class="footer-links">
+      <a href="/">WORK</a>
+      <a href="/devlog">DEVLOG</a>
+      <a href="/support">SUPPORT</a>
+      <a href="/privacy">PRIVACY</a>
+      <a href="/edit">EDIT</a>
+      <a href={`mailto:${SITE.email}`}>{SITE.email}</a>
+    </div>
+  </div>
+</footer>

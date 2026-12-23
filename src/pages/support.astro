@@ -1,0 +1,134 @@
+---
+import BaseLayout from '../layouts/BaseLayout.astro';
+import { SITE } from '../data/site';
+
+interface AppGuide {
+  id: string;
+  name: string;
+  platform: string;
+  version: string;
+  description: string;
+  guide: string[];
+}
+
+const apps: AppGuide[] = [];
+
+const faqs = [
+  {
+    q: '문의 후 답변까지 얼마나 걸리나요?',
+    a: '영업일 기준 보통 48시간 이내에 회신합니다. 버그 제보 시 사용 중인 기기 모델, iOS 버전, 앱 버전을 함께 적어주시면 더 빠르게 확인할 수 있습니다.',
+  },
+  {
+    q: '계정을 만들거나 로그인해야 앱을 쓸 수 있나요?',
+    a: '아니요. 출시된 모든 앱은 별도 회원가입이나 로그인 없이 즉시 사용할 수 있도록 설계했습니다.',
+  },
+  {
+    q: '결제 또는 환불은 어떻게 처리되나요?',
+    a: 'App Store를 통해 결제된 내역과 환불은 Apple의 결제 시스템을 통해 처리됩니다. reportaproblem.apple.com에서 직접 환불을 요청하실 수 있습니다.',
+  },
+  {
+    q: '기능 제안이나 오류 제보도 가능한가요?',
+    a: '네, 언제든 환영합니다. 아래 문의 이메일로 화면 스크린샷이나 개선 아이디어를 보내주시면 다음 업데이트 계획에 검토해 반영하겠습니다.',
+  },
+];
+---
+
+<BaseLayout
+  title="Support"
+  description="App Store 출시 앱의 공식 사용자 지원, 문의 이메일, 앱별 안내 및 자주 묻는 질문입니다."
+>
+  <header class="page-header">
+    <div class="breadcrumb">
+      <a href="/">WORK INDEX</a> / <span>SUPPORT</span>
+    </div>
+    <h1 class="page-title">앱 지원 및 문의</h1>
+    <p class="page-lead">
+      출시된 앱 사용 중 문제가 발생했거나 궁금한 점이 있으시면 아래 이메일로 연락해 주세요.<br />
+      App Store 지원 URL로 등록된 공식 안내 페이지입니다.
+    </p>
+  </header>
+
+  <section class="section" aria-labelledby="contact-heading" style="margin-top: 0;">
+    <div class="section-header">
+      <h2 id="contact-heading" class="section-title">01 / CONTACT</h2>
+    </div>
+
+    <div class="box box-accent">
+      <h3 class="box-title">공식 지원 이메일</h3>
+      <p style="margin: 0 0 0.7rem;">
+        <a
+          href={`mailto:${SITE.email}`}
+          class="mono accent"
+          style="font-size: 1.05rem; font-weight: 700;"
+        >
+          {SITE.email}
+        </a>
+      </p>
+      <p class="muted" style="margin: 0; font-size: 0.9rem;">
+        응답 시간: 평일 10:00 – 18:00 (KST) · 보통 1~2영업일 내 회신합니다.<br />
+        빠른 확인을 위해 메일 제목에 <code>[앱 이름]</code>을 포함하고, 기기 기종과 OS 버전을 함께 적어주세요.
+      </p>
+    </div>
+  </section>
+
+  <section class="section" aria-labelledby="apps-heading">
+    <div class="section-header">
+      <h2 id="apps-heading" class="section-title">02 / APP GUIDES</h2>
+    </div>
+
+    {
+      apps.length === 0 ? (
+        <div class="box">
+          <p class="muted" style="margin: 0; font-size: 0.92rem;">
+            출시된 앱의 사용 가이드가 순차적으로 업데이트됩니다.
+          </p>
+        </div>
+      ) : (
+        apps.map((app) => (
+          <div id={app.id} class="box">
+            <div style="display: flex; justify-content: space-between; align-items: center; gap: 0.5rem; margin-bottom: 0.55rem;">
+              <span class="tag tag-accent">{app.version}</span>
+              <span class="mono muted" style="font-size: 0.76rem;">{app.platform}</span>
+            </div>
+            <h3 class="box-title">{app.name}</h3>
+            <p class="muted" style="margin: 0 0 0.85rem; font-size: 0.92rem;">
+              {app.description}
+            </p>
+            <ul style="margin: 0 0 0.75rem; padding-left: 1.25rem; font-size: 0.92rem;">
+              {app.guide.map((step) => (
+                <li style="margin-bottom: 0.3rem;">{step}</li>
+              ))}
+            </ul>
+            <div class="btn-row">
+              <a href={`/portfolio/${app.id}`} class="btn">
+                프로젝트 상세 보기
+              </a>
+              <a href="/privacy" class="btn">
+                개인정보처리방침
+              </a>
+            </div>
+          </div>
+        ))
+      )
+    }
+  </section>
+
+  <section class="section" aria-labelledby="faq-heading">
+    <div class="section-header">
+      <h2 id="faq-heading" class="section-title">03 / FAQ</h2>
+    </div>
+
+    <div class="faq-list">
+      {
+        faqs.map((item) => (
+          <details class="faq-item">
+            <summary>{item.q}</summary>
+            <div class="faq-answer">
+              <p>{item.a}</p>
+            </div>
+          </details>
+        ))
+      }
+    </div>
+  </section>
+</BaseLayout>

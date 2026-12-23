@@ -1,0 +1,434 @@
+---
+import { CATEGORIES, type PostKind } from '../lib/supabase';
+
+interface Props {
+  kind: PostKind;
+  indexLabel: string;
+  descriptor: string;
+  clientColumnLabel: string;
+  yearColumnLabel: string;
+}
+
+const {
+  kind,
+  indexLabel,
+  descriptor,
+  clientColumnLabel,
+  yearColumnLabel,
+} = Astro.props;
+---
+
+<div
+  class="catalog-root"
+  data-catalog-kind={kind}
+  data-client-label={clientColumnLabel}
+>
+  <section class="catalog-subbar" aria-label={`${indexLabel} 헤더 및 범례`}>
+    <div class="catalog-intro">
+      <span class="tick-label">{indexLabel}</span>
+      <p class="catalog-descriptor">* {descriptor} *</p>
+    </div>
+
+    <div class="legend-box">
+      <span class="tick-label">LEGEND / FILTER</span>
+      <div class="legend-items" role="toolbar" aria-label="카테고리별 필터">
+        <button
+          type="button"
+          class="legend-chip"
+          data-category="all"
+          aria-pressed="true"
+        >
+          ALL (0)
+        </button>
+        {
+          CATEGORIES.map((cat) => (
+            <button
+              type="button"
+              class="legend-chip"
+              data-category={cat}
+              aria-pressed="false"
+            >
+              <span aria-hidden="true">●</span>
+              <span data-chip-label={cat}>{cat.toUpperCase()} (0)</span>
+            </button>
+          ))
+        }
+      </div>
+      <div class="legend-status-key">
+        <span>
+          <span
+            class="status-dot is-released"
+            style="vertical-align: middle; margin-right: 4px;"
+          ></span>
+          RELEASED
+        </span>
+        <span>
+          <span
+            class="status-dot is-in-progress"
+            style="vertical-align: middle; margin-right: 4px;"
+          ></span>
+          IN PROGRESS
+        </span>
+      </div>
+    </div>
+  </section>
+
+  <section class="catalog-workspace" aria-label={indexLabel}>
+    <div class="catalog-table-col">
+      <div class="catalog-grid-header" role="row">
+        <div class="col-head" title="상태">STAT</div>
+        <div class="col-head" title="썸네일">IMG</div>
+        <div class="col-head">TITLE</div>
+        <div class="col-head col-client">{clientColumnLabel}</div>
+        <div class="col-head col-role">ROLE</div>
+        <div class="col-head">TYPE</div>
+        <div class="col-head" style="text-align: right;">{yearColumnLabel}</div>
+      </div>
+
+      <ul class="catalog-rows" data-catalog-rows></ul>
+
+      <p class="catalog-empty" data-catalog-status>
+        목록을 불러오는 중입니다...
+      </p>
+    </div>
+
+    <aside class="catalog-preview-pane" aria-label="대표 프리뷰">
+      <div class="preview-header">PREVIEW</div>
+      <div class="preview-stage" data-preview-stage>
+        <div class="preview-image-box" data-preview-image-box>
+          <div class="preview-placeholder">PREVIEW</div>
+        </div>
+        <div class="preview-meta">
+          <div class="preview-meta-top" data-preview-meta>● ARCHIVE</div>
+          <h2 class="preview-title" data-preview-title>항목 없음</h2>
+          <p class="preview-caption" data-preview-caption>
+            게시물이 등록되면 이곳에 대표 프리뷰가 표시됩니다.
+          </p>
+          <a
+            href="/edit"
+            class="preview-open-link"
+            data-preview-link
+            hidden
+          >
+            상세 보기 →
+          </a>
+        </div>
+      </div>
+    </aside>
+  </section>
+</div>
+
+<script>
+  import {
+    CATEGORIES,
+    fetchPostsByKind,
+    formatPostDate,
+    isSupabaseConfigured,
+    normalizeCategory,
+    normalizeStatus,
+    postHref,
+    type PostCategory,
+    type PostKind,
+    type PostRecord,
+  } from '../lib/supabase';
+
+  const roots = Array.from(
+    document.querySelectorAll<HTMLElement>('.catalog-root'),
+  );
+
+  for (const root of roots) {
+    const kind = (root.dataset.catalogKind === 'devlog' ? 'devlog' : 'work') as PostKind;
+    const rowsEl = root.querySelector<HTMLUListElement>('[data-catalog-rows]');
+    const statusEl = root.querySelector<HTMLParagraphElement>('[data-catalog-status]');
+    const chips = Array.from(root.querySelectorAll<HTMLButtonElement>('.legend-chip'));
+    const allChip = root.querySelector<HTMLButtonElement>('.legend-chip[data-category="all"]');
+
+    const previewImgBox = root.querySelector<HTMLDivElement>('[data-preview-image-box]');
+    const previewMeta = root.querySelector<HTMLDivElement>('[data-preview-meta]');
+    const previewTitle = root.querySelector<HTMLHeadingElement>('[data-preview-title]');
+    const previewCaption = root.querySelector<HTMLParagraphElement>('[data-preview-caption]');
+    const previewLink = root.querySelector<HTMLAnchorElement>('[data-preview-link]');
+
+    let allPosts: PostRecord[] = [];
+    let currentCategory = 'all';
+    let currentProject: string | null = null;
+
+    function formatCategoryLabel(cat: PostCategory): string {
+      return cat.charAt(0).toUpperCase() + cat.slice(1);
+    }
+
+    function displayYear(post: PostRecord): string {
+      const y = (post.year ?? '').trim();
+      if (y) return y;
+      return formatPostDate(post.created_at) || '—';
+    }
+
+    function renderPreviewPlaceholder(label = 'NO IMG') {
+      if (!previewImgBox) return;
+      previewImgBox.innerHTML = '';
+      const ph = document.createElement('div');
+      ph.className = 'preview-placeholder';
+      ph.textContent = label;
+      previewImgBox.appendChild(ph);
+    }
+
+    function clearPreview(emptyText: string) {
+      renderPreviewPlaceholder('NO IMG');
+      if (previewMeta) previewMeta.textContent = '● ARCHIVE';
+      if (previewTitle) previewTitle.textContent = '표시할 항목이 없습니다';
+      if (previewCaption) previewCaption.textContent = emptyText;
+      if (previewLink) previewLink.hidden = true;
+    }
+
+    function updatePreview(post: PostRecord) {
+      const cat = normalizeCategory(post.category);
+      const yr = displayYear(post);
+      const href = postHref(post);
+      const thumbUrl = (post.thumbnail_url ?? '').trim();
+
+      if (previewImgBox) {
+        if (thumbUrl) {
+          previewImgBox.innerHTML = '';
+          const img = document.createElement('img');
+          img.src = thumbUrl;
+          img.alt = post.title;
+          img.loading = 'eager';
+          img.onerror = () => renderPreviewPlaceholder('NO IMG');
+          previewImgBox.appendChild(img);
+        } else {
+          renderPreviewPlaceholder('NO IMG');
+        }
+      }
+
+      if (previewMeta) {
+        previewMeta.textContent = `● ${cat.toUpperCase()} · ${yr}`;
+      }
+      if (previewTitle) {
+        previewTitle.textContent = post.title;
+      }
+      if (previewCaption) {
+        previewCaption.textContent =
+          post.summary?.trim() || `${post.client_or_project || 'ARCHIVE BEHE'} — ${post.role || cat}`;
+      }
+      if (previewLink) {
+        previewLink.href = href;
+        previewLink.hidden = false;
+      }
+    }
+
+    function updateCounts(posts: PostRecord[]) {
+      const counts = new Map<PostCategory, number>();
+      for (const c of CATEGORIES) counts.set(c, 0);
+      for (const p of posts) {
+        const c = normalizeCategory(p.category);
+        counts.set(c, (counts.get(c) ?? 0) + 1);
+      }
+
+      if (allChip) {
+        allChip.textContent = `ALL (${posts.length})`;
+      }
+      for (const c of CATEGORIES) {
+        const span = root.querySelector<HTMLSpanElement>(`[data-chip-label="${c}"]`);
+        if (span) {
+          span.textContent = `${c.toUpperCase()} (${counts.get(c) ?? 0})`;
+        }
+      }
+    }
+
+    function renderRows(syncUrl: boolean) {
+      if (!rowsEl || !statusEl) return;
+
+      const filtered = allPosts.filter((post) => {
+        const cat = normalizeCategory(post.category);
+        const matchCat = currentCategory === 'all' || cat === currentCategory;
+        const matchProject =
+          !currentProject ||
+          (post.client_or_project ?? '').trim().toLowerCase() === currentProject.trim().toLowerCase();
+        return matchCat && matchProject;
+      });
+
+      for (const chip of chips) {
+        chip.setAttribute(
+          'aria-pressed',
+          chip.dataset.category === currentCategory ? 'true' : 'false',
+        );
+      }
+
+      if (syncUrl) {
+        const url = new URL(window.location.href);
+        if (currentCategory === 'all') {
+          url.searchParams.delete('category');
+        } else {
+          url.searchParams.set('category', currentCategory);
+        }
+        if (!currentProject) {
+          url.searchParams.delete('project');
+        }
+        window.history.replaceState({}, '', url);
+      }
+
+      rowsEl.innerHTML = '';
+
+      if (filtered.length === 0) {
+        statusEl.hidden = false;
+        const msg =
+          allPosts.length === 0
+            ? kind === 'work'
+              ? '아직 등록된 포트폴리오 항목이 없습니다.'
+              : '아직 등록된 개발일지가 없습니다.'
+            : '선택한 조건에 해당하는 항목이 없습니다.';
+        statusEl.textContent = msg;
+        clearPreview(msg);
+        return;
+      }
+
+      statusEl.hidden = true;
+      const renderedLinks: HTMLAnchorElement[] = [];
+
+      const selectLink = (target: HTMLAnchorElement, post: PostRecord) => {
+        for (const el of renderedLinks) {
+          el.classList.toggle('is-selected', el === target);
+        }
+        updatePreview(post);
+      };
+
+      filtered.forEach((post, idx) => {
+        const cat = normalizeCategory(post.category);
+        const st = normalizeStatus(post.status);
+        const href = postHref(post);
+
+        const li = document.createElement('li');
+        li.className = 'catalog-row';
+
+        const a = document.createElement('a');
+        a.href = href;
+        a.className = idx === 0 ? 'catalog-row-link is-selected' : 'catalog-row-link';
+
+        // 1. Status dot
+        const cStatus = document.createElement('span');
+        cStatus.className = 'cell cell-status';
+        cStatus.title = st === 'released' ? '공개' : '진행중';
+        const dot = document.createElement('span');
+        dot.className = `status-dot ${st === 'released' ? 'is-released' : 'is-in-progress'}`;
+        dot.setAttribute('aria-label', st === 'released' ? '공개' : '진행중');
+        cStatus.appendChild(dot);
+
+        // 2. Thumb
+        const cThumb = document.createElement('span');
+        cThumb.className = 'cell cell-thumb';
+        const frame = document.createElement('span');
+        frame.className = 'thumb-frame';
+        const thumbUrl = (post.thumbnail_url ?? '').trim();
+        const renderThumbFallback = () => {
+          frame.innerHTML = '';
+          const emptyThumb = document.createElement('span');
+          emptyThumb.className = 'thumb-empty';
+          emptyThumb.textContent = 'NO IMG';
+          frame.appendChild(emptyThumb);
+        };
+        if (thumbUrl) {
+          const img = document.createElement('img');
+          img.src = thumbUrl;
+          img.alt = `${post.title} 썸네일`;
+          img.loading = 'lazy';
+          img.onerror = renderThumbFallback;
+          frame.appendChild(img);
+        } else {
+          renderThumbFallback();
+        }
+        cThumb.appendChild(frame);
+
+        // 3. Title + arrow
+        const cTitle = document.createElement('span');
+        cTitle.className = 'cell cell-title';
+        const titleText = document.createElement('span');
+        titleText.className = 'cell-title-text';
+        titleText.textContent = post.title;
+        const arrow = document.createElement('span');
+        arrow.className = 'row-arrow';
+        arrow.setAttribute('aria-hidden', 'true');
+        arrow.textContent = '→';
+        cTitle.append(titleText, arrow);
+
+        // 4. Client / Project
+        const cClient = document.createElement('span');
+        cClient.className = 'cell cell-client';
+        const glyph = document.createElement('span');
+        glyph.className = 'client-glyph';
+        glyph.setAttribute('aria-hidden', 'true');
+        glyph.textContent = kind === 'devlog' ? '■' : '□';
+        const clientText = document.createElement('span');
+        clientText.textContent = post.client_or_project || '—';
+        cClient.append(glyph, clientText);
+
+        // 5. Role
+        const cRole = document.createElement('span');
+        cRole.className = 'cell cell-role';
+        cRole.textContent = post.role || '—';
+
+        // 6. Type
+        const cType = document.createElement('span');
+        cType.className = 'cell cell-type';
+        cType.textContent = formatCategoryLabel(cat);
+
+        // 7. Year / Date
+        const cYear = document.createElement('span');
+        cYear.className = 'cell cell-year';
+        cYear.textContent = displayYear(post);
+
+        a.append(cStatus, cThumb, cTitle, cClient, cRole, cType, cYear);
+        a.addEventListener('mouseenter', () => selectLink(a, post));
+        a.addEventListener('focus', () => selectLink(a, post));
+
+        renderedLinks.push(a);
+        li.appendChild(a);
+        rowsEl.appendChild(li);
+      });
+
+      updatePreview(filtered[0]);
+    }
+
+    for (const chip of chips) {
+      chip.addEventListener('click', () => {
+        currentCategory = chip.dataset.category ?? 'all';
+        currentProject = null;
+        renderRows(true);
+      });
+    }
+
+    const params = new URLSearchParams(window.location.search);
+    const paramCat = (params.get('category') ?? params.get('type') ?? '').toLowerCase();
+    if (CATEGORIES.includes(paramCat as PostCategory)) {
+      currentCategory = paramCat;
+    }
+    const paramProject = params.get('project');
+    if (paramProject) {
+      currentProject = paramProject;
+    }
+
+    if (!isSupabaseConfigured) {
+      if (statusEl) {
+        statusEl.hidden = false;
+        statusEl.textContent =
+          'Supabase 환경변수(PUBLIC_SUPABASE_URL, PUBLIC_SUPABASE_ANON_KEY)가 설정되지 않았습니다.';
+      }
+      clearPreview('환경변수를 설정한 뒤 다시 확인해 주세요.');
+    } else {
+      fetchPostsByKind(kind)
+        .then((posts) => {
+          allPosts = posts;
+          updateCounts(allPosts);
+          renderRows(false);
+        })
+        .catch((err) => {
+          console.error('[ArchiveCatalog] Supabase fetch error:', err);
+          if (statusEl) {
+            statusEl.hidden = false;
+            statusEl.textContent =
+              '데이터를 불러오지 못했습니다. Supabase posts 테이블 및 읽기 정책을 확인해 주세요.';
+          }
+          clearPreview('데이터를 불러오는 중 오류가 발생했습니다.');
+        });
+    }
+  }
+</script>

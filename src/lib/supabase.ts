@@ -26,8 +26,32 @@ export type PostInput = Omit<PostRecord, 'id' | 'created_at' | 'updated_at'>;
 
 export const MEDIA_BUCKET = 'archive-media';
 
-const supabaseUrl = (import.meta.env.PUBLIC_SUPABASE_URL ?? '').trim();
-const supabaseAnonKey = (import.meta.env.PUBLIC_SUPABASE_ANON_KEY ?? '').trim();
+function sanitizeSupabaseUrl(raw: string | undefined): string {
+  let cleaned = (raw ?? '').trim();
+  // Strip accidental KEY= prefix or wrapping quotes / markdown brackets
+  cleaned = cleaned.replace(/^PUBLIC_SUPABASE_URL\s*=\s*/i, '').trim();
+  cleaned = cleaned.replace(/^[\[\("'`]+|[\]\)"'`]+$/g, '').trim();
+  if (!cleaned) return '';
+  try {
+    const parsed = new URL(cleaned);
+    if (parsed.protocol === 'http:' || parsed.protocol === 'https:') {
+      return parsed.origin + parsed.pathname.replace(/\/+$/, '');
+    }
+  } catch {
+    return '';
+  }
+  return '';
+}
+
+function sanitizeAnonKey(raw: string | undefined): string {
+  let cleaned = (raw ?? '').trim();
+  cleaned = cleaned.replace(/^PUBLIC_SUPABASE_ANON_KEY\s*=\s*/i, '').trim();
+  cleaned = cleaned.replace(/^["'`]+|["'`]+$/g, '').trim();
+  return cleaned;
+}
+
+const supabaseUrl = sanitizeSupabaseUrl(import.meta.env.PUBLIC_SUPABASE_URL);
+const supabaseAnonKey = sanitizeAnonKey(import.meta.env.PUBLIC_SUPABASE_ANON_KEY);
 
 export const isSupabaseConfigured = Boolean(supabaseUrl && supabaseAnonKey);
 

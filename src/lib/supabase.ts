@@ -1,4 +1,5 @@
 import { createClient, type SupabaseClient } from '@supabase/supabase-js';
+import { withBase } from './paths';
 
 export type PostKind = 'work' | 'devlog';
 export type PostCategory = 'app' | 'game' | 'web' | 'book' | 'product';
@@ -68,7 +69,7 @@ export function normalizeStatus(value: string | null | undefined): PostStatus {
 
 export function postHref(post: Pick<PostRecord, 'kind' | 'slug'>): string {
   const base = post.kind === 'devlog' ? '/devlog' : '/portfolio';
-  return `${base}/${encodeURIComponent(post.slug)}`;
+  return withBase(`${base}/${encodeURIComponent(post.slug)}`);
 }
 
 export function formatPostDate(iso: string | null | undefined): string {

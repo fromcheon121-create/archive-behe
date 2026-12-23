@@ -2,8 +2,9 @@
 import { defineConfig } from 'astro/config';
 
 export default defineConfig({
+  site: 'https://fromcheon121-create.github.io',
+  base: '/archive-behe',
   output: 'static',
-  trailingSlash: 'never',
   image: {
     responsiveStyles: false,
   },

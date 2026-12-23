@@ -1,6 +1,7 @@
 ---
 import BaseLayout from '../layouts/BaseLayout.astro';
 import { SITE } from '../data/site';
+import { withBase } from '../lib/paths';
 
 interface AppGuide {
   id: string;
@@ -39,7 +40,7 @@ const faqs = [
 >
   <header class="page-header">
     <div class="breadcrumb">
-      <a href="/">WORK INDEX</a> / <span>SUPPORT</span>
+      <a href={withBase('/')}>WORK INDEX</a> / <span>SUPPORT</span>
     </div>
     <h1 class="page-title">앱 지원 및 문의</h1>
     <p class="page-lead">
@@ -100,10 +101,10 @@ const faqs = [
               ))}
             </ul>
             <div class="btn-row">
-              <a href={`/portfolio/${app.id}`} class="btn">
+              <a href={withBase(`/portfolio/${app.id}`)} class="btn">
                 프로젝트 상세 보기
               </a>
-              <a href="/privacy" class="btn">
+              <a href={withBase('/privacy')} class="btn">
                 개인정보처리방침
               </a>
             </div>

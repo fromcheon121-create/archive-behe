@@ -2,6 +2,7 @@
 import BaseLayout from '../layouts/BaseLayout.astro';
 import ArchiveCatalog from '../components/ArchiveCatalog.astro';
 import { SITE } from '../data/site';
+import { withBase } from '../lib/paths';
 ---
 
 <BaseLayout fullBleed={true}>
@@ -19,7 +20,7 @@ import { SITE } from '../data/site';
         RECENT DEVLOG (00)
       </h2>
       <a
-        href="/devlog"
+        href={withBase('/devlog')}
         class="mono"
         style="font-size: 0.76rem; text-decoration: none;"
       >

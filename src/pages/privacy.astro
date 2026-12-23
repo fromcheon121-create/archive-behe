@@ -1,6 +1,7 @@
 ---
 import BaseLayout from '../layouts/BaseLayout.astro';
 import { SITE } from '../data/site';
+import { withBase } from '../lib/paths';
 
 const effectiveDate = '2026년 12월 23일';
 ---
@@ -11,7 +12,7 @@ const effectiveDate = '2026년 12월 23일';
 >
   <header class="page-header">
     <div class="breadcrumb">
-      <a href="/">WORK INDEX</a> / <span>PRIVACY</span>
+      <a href={withBase('/')}>WORK INDEX</a> / <span>PRIVACY</span>
     </div>
     <h1 class="page-title">개인정보처리방침</h1>
     <p class="page-lead">
@@ -86,7 +87,7 @@ const effectiveDate = '2026년 12월 23일';
         이메일: <a href={`mailto:${SITE.email}`}>{SITE.email}</a>
       </li>
       <li>
-        지원 페이지: <a href="/support">/support</a>
+        지원 페이지: <a href={withBase('/support')}>/support</a>
       </li>
     </ul>
   </div>

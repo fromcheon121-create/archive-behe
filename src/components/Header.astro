@@ -1,5 +1,6 @@
 ---
 import { SITE } from '../data/site';
+import { withBase } from '../lib/paths';
 
 interface Props {
   currentPath: string;
@@ -8,10 +9,10 @@ interface Props {
 const { currentPath } = Astro.props;
 
 const navItems = [
-  { href: '/', label: 'WORK', match: (p: string) => p === '/' || p.startsWith('/portfolio') },
-  { href: '/devlog', label: 'DEVLOG', match: (p: string) => p.startsWith('/devlog') },
-  { href: '/support', label: 'SUPPORT', match: (p: string) => p.startsWith('/support') },
-  { href: '/privacy', label: 'PRIVACY', match: (p: string) => p.startsWith('/privacy') },
+  { href: withBase('/'), label: 'WORK', match: (p: string) => p === '/' || p.startsWith('/portfolio') },
+  { href: withBase('/devlog'), label: 'DEVLOG', match: (p: string) => p.startsWith('/devlog') },
+  { href: withBase('/support'), label: 'SUPPORT', match: (p: string) => p.startsWith('/support') },
+  { href: withBase('/privacy'), label: 'PRIVACY', match: (p: string) => p.startsWith('/privacy') },
 ];
 const isEditActive = currentPath.startsWith('/edit') || currentPath.startsWith('/admin');
 ---
@@ -19,7 +20,7 @@ const isEditActive = currentPath.startsWith('/edit') || currentPath.startsWith('
 <header class="site-header">
   <div class="masthead-inner">
     <div class="masthead-left">
-      <a href="/" class="masthead-title" aria-label={SITE.title}>
+      <a href={withBase('/')} class="masthead-title" aria-label={SITE.title}>
         {SITE.title}
       </a>
     </div>
@@ -37,7 +38,7 @@ const isEditActive = currentPath.startsWith('/edit') || currentPath.startsWith('
         ))
       }
       <a
-        href="/edit"
+        href={withBase('/edit')}
         id="nav-edit-tab"
         class:list={['masthead-tab', { 'is-active': isEditActive }]}
         aria-current={isEditActive ? 'page' : undefined}
@@ -59,13 +60,14 @@ const isEditActive = currentPath.startsWith('/edit') || currentPath.startsWith('
 
 <script>
   import { supabase, isSupabaseConfigured } from '../lib/supabase';
+  import { stripBase } from '../lib/paths';
 
   const editTab = document.getElementById('nav-edit-tab');
   if (editTab && isSupabaseConfigured) {
     const syncAuthTab = (signedIn: boolean) => {
+      const routePath = stripBase(window.location.pathname);
       const onEditPage =
-        window.location.pathname.startsWith('/edit') ||
-        window.location.pathname.startsWith('/admin');
+        routePath.startsWith('/edit') || routePath.startsWith('/admin');
       editTab.hidden = !signedIn && !onEditPage;
     };
 

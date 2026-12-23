@@ -1,5 +1,6 @@
 ---
 import { CATEGORIES } from '../lib/supabase';
+import { withBase } from '../lib/paths';
 ---
 
 <section class="write-root" id="write-root">
@@ -11,7 +12,7 @@ import { CATEGORIES } from '../lib/supabase';
   <!-- Login Panel (Shown only when logged out — NO signup button) -->
   <div class="auth-panel box box-accent" id="login-panel" hidden>
     <div class="breadcrumb" style="margin-bottom: 0.45rem;">
-      <a href="/">WORK INDEX</a> / <span>ADMIN LOGIN</span>
+      <a href={withBase('/')}>WORK INDEX</a> / <span>ADMIN LOGIN</span>
     </div>
     <h1 class="page-title" style="font-size: 1.55rem;">관리자 로그인</h1>
     <p class="page-lead" style="margin-bottom: 1.4rem;">
@@ -60,7 +61,7 @@ import { CATEGORIES } from '../lib/supabase';
     <header class="admin-topbar">
       <div>
         <div class="breadcrumb" style="margin-bottom: 0.3rem;">
-          <a href="/">WORK INDEX</a> / <span>EDIT</span>
+          <a href={withBase('/')}>WORK INDEX</a> / <span>EDIT</span>
         </div>
         <h1 class="page-title" style="margin-bottom: 0.25rem; font-size: 1.6rem;">
           글 작성 및 관리
@@ -276,7 +277,7 @@ import { CATEGORIES } from '../lib/supabase';
           <button type="submit" class="btn btn-accent" id="save-post-btn">
             저장하기
           </button>
-          <a href="/" class="btn" id="view-saved-link" hidden>
+          <a href={withBase('/')} class="btn" id="view-saved-link" hidden>
             저장된 글 보기 →
           </a>
         </div>

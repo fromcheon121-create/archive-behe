@@ -1,5 +1,6 @@
 ---
 import { CATEGORIES, type PostKind } from '../lib/supabase';
+import { withBase } from '../lib/paths';
 
 interface Props {
   kind: PostKind;
@@ -105,7 +106,7 @@ const {
             게시물이 등록되면 이곳에 대표 프리뷰가 표시됩니다.
           </p>
           <a
-            href="/edit"
+            href={withBase('/edit')}
             class="preview-open-link"
             data-preview-link
             hidden

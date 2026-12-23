@@ -28,10 +28,19 @@ export const MEDIA_BUCKET = 'archive-media';
 
 function sanitizeSupabaseUrl(raw: string | undefined): string {
   let cleaned = (raw ?? '').trim();
-  // Strip accidental KEY= prefix or wrapping quotes / markdown brackets
-  cleaned = cleaned.replace(/^PUBLIC_SUPABASE_URL\s*=\s*/i, '').trim();
-  cleaned = cleaned.replace(/^[\[\("'`]+|[\]\)"'`]+$/g, '').trim();
   if (!cleaned) return '';
+  // Strip accidental KEY= prefix or wrapping quotes / brackets
+  cleaned = cleaned.replace(/^PUBLIC_SUPABASE_URL\s*=\s*/i, '').trim();
+  // Extract first http(s) URL if wrapped in markdown links like [https://...](https://...) or brackets
+  const urlMatch = cleaned.match(/https?:\/\/[^\s"'<>\]\)]+/i);
+  if (urlMatch) {
+    cleaned = urlMatch[0];
+  } else {
+    cleaned = cleaned.replace(/^[\[\("'`]+|[\]\)"'`]+$/g, '').trim();
+    if (/^[a-z0-9-]+\.supabase\.co(\/.*)?$/i.test(cleaned)) {
+      cleaned = `https://${cleaned}`;
+    }
+  }
   try {
     const parsed = new URL(cleaned);
     if (parsed.protocol === 'http:' || parsed.protocol === 'https:') {
